@@ -22,7 +22,7 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
    C:\Program Files\Cascadeur\resources\scripts\python\commands\
    ```
 
-   **If you installed Cascadeur elsewhere, start in its installation folder path and open the resources\scripts\python\commands**.
+   **Note: If you installed Cascadeur elsewhere, start in its installation folder path and open the resources\scripts\python\commands**.
 
 4. In the first window, select **only** `mouse3d.py` and press **Ctrl+C**. Switch to the second window and press **Ctrl+V**. If Windows asks for administrator permission and you don't have it, [use the Python Console](#use-the-python-console) instead.
 5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur.
