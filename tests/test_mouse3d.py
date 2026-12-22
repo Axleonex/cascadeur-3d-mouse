@@ -1,5 +1,7 @@
 import ctypes as ct
+import importlib.util
 import math
+import runpy
 import struct
 import sys
 import unittest
@@ -7,6 +9,77 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from commands import mouse3d as m
+
+
+class InstalledCommand(unittest.TestCase):
+    def setUp(self):
+        self.csc = SimpleNamespace(app=Mock())
+        self.app = self.csc.app.get_application.return_value
+        self.scene = self.app.current_scene.return_value.domain_scene.return_value
+        pyside = Mock()
+        pyside.QtGui.QGuiApplication.topLevelWindows.return_value = []
+        self.queue = pyside.QtCore.QTimer.singleShot
+        self.timer = pyside.QtCore.QTimer.return_value
+        self.enterContext(patch.dict(sys.modules, csc=self.csc, PySide6=pyside))
+        self.enterContext(patch.object(sys, "platform", "win32"))
+
+    def load_command(self):
+        spec = importlib.util.spec_from_file_location("commands.mouse3d", m.__file__)
+        command = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(command)
+        command.windows = Mock(return_value=(None, None))
+        command.scan = Mock(return_value=[])
+        return command
+
+    def test_waits_for_first_scene_and_only_starts_once(self):
+        command = self.load_command()
+        self.queue.assert_called_once_with(0, command._start_when_ready)
+        view = self.app.current_scene.return_value
+        self.app.current_scene.side_effect = [None, view]
+        command._start_when_ready()
+        self.queue.assert_called_with(500, command._start_when_ready)
+        command.windows.assert_not_called()
+        command._start_when_ready()
+        command._start_when_ready()
+        self.timer.start.assert_called_once()
+        self.scene.warning.assert_called_once()
+        command.run(self.scene)
+        command._start_when_ready()
+        self.assertFalse(hasattr(self.csc, m._KEY))
+        self.scene.info.assert_called_once_with("3D Mouse off")
+
+    def test_manual_toggle_wins_before_callback(self):
+        command = self.load_command()
+        command.run(self.scene)
+        command.run(self.scene)
+        command._start_when_ready()
+        self.timer.start.assert_called_once()
+        self.assertFalse(hasattr(self.csc, m._KEY))
+
+    def test_reload_cancels_pending_and_stops_live_reader(self):
+        first = self.load_command()
+        first.__reload_cleanup__()
+        second = self.load_command()
+        first._start_when_ready()
+        first.windows.assert_not_called()
+        second._start_when_ready()
+        self.timer.start.assert_called_once()
+        second.__reload_cleanup__()
+        self.timer.stop.assert_called_once()
+        self.assertFalse(hasattr(self.csc, m._KEY))
+
+    def test_active_reader_is_not_toggled_off_on_import(self):
+        session = Mock()
+        setattr(self.csc, m._KEY, session)
+        command = self.load_command()
+        command._start_when_ready()
+        command.windows.assert_not_called()
+        session.stop.assert_not_called()
+
+    def test_console_and_misplaced_copy_do_not_autostart(self):
+        runpy.run_path(m.__file__)
+        runpy.run_path(m.__file__, run_name="mouse3d")
+        self.queue.assert_not_called()
 
 
 class Inputs(unittest.TestCase):

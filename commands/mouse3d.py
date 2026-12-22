@@ -34,6 +34,8 @@ import sys
 import time
 from functools import partial
 
+# Start with the first scene when Cascadeur loads this installed command.
+AUTO_START = True
 # Optional device lock, e.g. (0x256F, 0xC635). Required for joysticks/gamepads.
 DEVICE = None
 # Signed, one-based HID axes X Y Z Rx Ry Rz. 0 disables a control.
@@ -62,6 +64,7 @@ MAX_DISTANCE = 1e7
 MAX_ELEVATION = math.radians(89.8)
 AXIS_NAMES = ("X", "Y", "Z", "Rx", "Ry", "Rz")
 _KEY = "_cascadeur_3d_mouse_session"
+_PENDING = "_cascadeur_3d_mouse_startup"
 logger = logging.getLogger(__name__)
 
 
@@ -780,18 +783,13 @@ class Session:
             apply_motion(view, velocity, self.camera_step(dt))
 
 
-def run(scene):
-    """Toggle the active reader. No native event filter or nested Qt event loop."""
+def start_navigation(scene):
+    """Start once, even if a console or menu command already opened the device."""
     import csc
 
     old = getattr(csc, _KEY, None)
-    if old is not None:
-        running = old.timer is not None
-        old.stop()
-        delattr(csc, _KEY)
-        if running:
-            scene.info("3D Mouse off")
-            return
+    if old is not None and old.timer is not None:
+        return
     if sys.platform != "win32":
         scene.error("3D Mouse requires Windows.")
         return
@@ -811,6 +809,72 @@ def run(scene):
         scene.success("3D Mouse on: " + labels)
     elif not session.input.last_warning:
         scene.warning("3D Mouse on. Waiting for a compatible controller.")
+
+
+def run(scene):
+    """Toggle manually and cancel any queued automatic start."""
+    import csc
+
+    vars(csc).pop(_PENDING, None)
+    session = getattr(csc, _KEY, None)
+    if session is not None and session.timer is not None:
+        session.stop()
+        delattr(csc, _KEY)
+        scene.info("3D Mouse off")
+    else:
+        start_navigation(scene)
+
+
+def _start_when_ready():
+    """Command discovery can precede the first scene and its viewport."""
+    import csc
+    from PySide6 import QtCore
+
+    if getattr(csc, _PENDING, None) is not _start_when_ready:
+        return  # A manual toggle or script reload superseded this callback.
+    try:
+        app = csc.app.get_application()
+        view = app.current_scene() if app is not None else None
+        if view is None:
+            QtCore.QTimer.singleShot(500, _start_when_ready)
+            return
+        delattr(csc, _PENDING)
+        start_navigation(view.domain_scene())
+    except Exception:
+        vars(csc).pop(_PENDING, None)
+        logger.exception("3D Mouse automatic start failed. Try Toggle navigation.")
+
+
+def __reload_cleanup__():
+    """Cascadeur calls this before unloading an installed command."""
+    import csc
+
+    if getattr(csc, _PENDING, None) is _start_when_ready:
+        delattr(csc, _PENDING)
+    session = getattr(csc, _KEY, None)
+    if isinstance(session, Session):
+        delattr(csc, _KEY)
+        session.stop()
+
+
+# Only Cascadeur's command discovery should start navigation. Running this file
+# from the console or as a desktop device check must have no startup side effects.
+if (
+    AUTO_START
+    and __name__ == "commands.mouse3d"
+    and sys.platform == "win32"
+    and "csc" in sys.modules
+):
+    import csc
+
+    try:
+        from PySide6 import QtCore
+
+        setattr(csc, _PENDING, _start_when_ready)
+        QtCore.QTimer.singleShot(0, _start_when_ready)
+    except (ImportError, RuntimeError, TypeError):
+        vars(csc).pop(_PENDING, None)
+        logger.exception("Could not schedule 3D Mouse automatic start")
 
 
 if __name__ == "__main__" and "csc" not in sys.modules:

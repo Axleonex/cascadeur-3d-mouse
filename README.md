@@ -25,17 +25,20 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
    If you installed Cascadeur elsewhere, start in its installation folder and open `resources\scripts\python\commands`.
 
 4. In the first window, select **only** `mouse3d.py` and press **Ctrl+C**. Switch to the second window and press **Ctrl+V**. If Windows asks for administrator permission and you don't have it, [use the Python Console](#use-the-python-console) instead.
+
+   **Check the location.** The file path should end in `python\commands\mouse3d.py`. If you see a folder named **commands** next to your file, open that folder and put the file inside it.
+
 5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur.
 
    ![Cascadeur's Commands menu with Reload scripts highlighted just above Reload event handles](docs/images/reload-scripts.png)
 
 ### Start and stop navigation
 
-1. Connect your controller and open a scene.
-2. Choose **Commands → 3D Mouse → Toggle navigation**.
-3. Click inside the viewport. Gently push or twist the controller. The view should move, then stop when you let go.
+**Navigation starts automatically** when you open your first scene after launching Cascadeur. Reloading scripts also starts it if a scene is open. You can connect your controller before or after opening the scene.
 
-**To switch it off**, select the same command again. The command stays installed. Turn navigation on each time you start Cascadeur.
+Click inside the viewport and gently push or twist the controller. The view should move, then stop when you let go.
+
+**Commands → 3D Mouse → Toggle navigation** switches navigation off or back on. Turning it off lasts across scene changes until you turn it on, reload scripts or restart Cascadeur. To start in manual mode every time, set `AUTO_START = False` near the top of the installed file and restart Cascadeur.
 
 To check the result, open **Window → Event Log**. Look for `3D Mouse on` with your device ID, a waiting message or `3D Mouse off`.
 
@@ -57,7 +60,7 @@ If you use a custom `ScriptsDir`, install the file in its `python\commands` subf
 
 ## Use the Python Console
 
-Use this alternative to try the script without administrator access. Choose one method per session.
+Use this alternative to try the script without administrator access. It starts manually each session. Skip this section if you installed the menu command above.
 
 1. Put [mouse3d.py](commands/mouse3d.py) directly in your **Downloads** folder. If you downloaded the ZIP, copy the file out of the extracted `commands` folder first.
 2. Connect your controller, open a scene and choose **Window → Python Console**.
@@ -82,7 +85,7 @@ If your Downloads folder is in a different location, replace the `script =` line
 
 ## Update or uninstall
 
-Switch navigation off before replacing or removing the file. For a menu installation, replace `mouse3d.py` with the new copy to update, or remove only that file to uninstall. Choose **Commands → Reload scripts**. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
+For a menu installation, save your work and close Cascadeur. Replace `mouse3d.py` in the `commands` folder to update, or remove only that file to uninstall. Reopen Cascadeur. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
 
 For the console method, stop navigation and replace or remove the file in Downloads.
 
