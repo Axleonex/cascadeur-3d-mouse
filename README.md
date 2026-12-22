@@ -12,23 +12,25 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 ### Install once
 
-**Already have [mouse3d.py](commands/mouse3d.py)?** Open its folder in File Explorer and start at step 3. To download just that file, follow the link and click **Download raw file**.
+**Upgrading from the Commands menu?** [Follow the upgrade steps](#update-or-uninstall) to avoid duplicate entries.
+
+**Already have [mouse3d.py](scripts/mouse3d.py)?** Open its folder in File Explorer and start at step 3. To download just that file, follow the link and click **Download raw file**.
 
 1. Click **Download for Windows (ZIP)** above. In File Explorer, right-click the downloaded ZIP and choose **Extract All**.
-2. Open the extracted folder. Inside **cascadeur-3d-mouse-main**, open **commands**. Leave the window showing **mouse3d.py** open.
+2. Open the extracted folder. Inside **cascadeur-3d-mouse-main**, open **scripts**. Leave the window showing **mouse3d.py** open.
 3. Copy the folder path below. Back in File Explorer, press **Ctrl+N** to open a second window. Press **Ctrl+L** to select the address bar, **Ctrl+V** to paste the path, then **Enter**.
 
    ```text
-   C:\Program Files\Cascadeur\resources\scripts\python\commands\
+   C:\Program Files\Cascadeur\resources\scripts\python\scripts\
    ```
 
-   **Note: If you installed Cascadeur elsewhere, start in its installation folder path and open the resources\scripts\python\commands**.
+   **Note** — If you installed Cascadeur elsewhere, open its installation folder and follow `resources\scripts\python\scripts`. The last `scripts` folder is inside `python`.
 
 4. In the first window, select **only** `mouse3d.py` and press **Ctrl+C**. Switch to the second window and press **Ctrl+V**. If Windows asks for administrator permission and you don't have it, [use the Python Console](#use-the-python-console) instead.
 
-   **Check the location.** The file path should end in `python\commands\mouse3d.py`. If you see a folder named **commands** next to your file, open that folder and put the file inside it.
+   **Check the location.** The file path should end in `python\scripts\mouse3d.py`. If you see **commands** and **scripts** side by side, open **scripts** and put the file inside it.
 
-5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur.
+5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur. Look under **Scripts** for the 3D mouse toggle.
 
    ![Cascadeur's Commands menu with Reload scripts highlighted just above Reload event handles](docs/images/reload-scripts.png)
 
@@ -38,7 +40,7 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 Click inside the viewport and gently push or twist the controller. The view should move, then stop when you let go.
 
-**Commands → 3D Mouse → Toggle navigation** switches navigation off or back on. Turning it off lasts across scene changes until you turn it on, reload scripts or restart Cascadeur. To start in manual mode every time, set `AUTO_START = False` near the top of the installed file and restart Cascadeur.
+**Scripts → 3D Mouse → Toggle navigation** switches navigation off or back on. Turning it off lasts across scene changes until you turn it on, reload scripts or restart Cascadeur. To start in manual mode every time, set `AUTO_START = False` near the top of the installed file and restart Cascadeur.
 
 To check the result, open **Window → Event Log**. Look for `3D Mouse on` with your device ID, a waiting message or `3D Mouse off`.
 
@@ -48,7 +50,7 @@ To check the result, open **Window → Event Log**. Look for `3D Mouse on` with 
 
 | Problem | What to try |
 | --- | --- |
-| **3D Mouse** is missing from **Commands** | Check that `mouse3d.py` is directly inside Cascadeur's `commands` folder. If you copied an extra `commands` folder, move just the file up one level. Choose **Commands → Reload scripts**. |
+| **3D Mouse** is missing from **Scripts** | Check that `mouse3d.py` is directly inside Cascadeur's `scripts` folder. If you copied an extra `scripts` folder, move just the file up one level. Choose **Commands → Reload scripts**. |
 | The filename looks wrong or you see `FileNotFoundError` | In File Explorer, enable **File name extensions** under **View** (on Windows 11, **View → Show**). Check for `mouse3d.py`. Rename a duplicate such as `mouse3d (1).py` if needed. If it ends in `.txt` or `.html`, use **Download raw file** again. |
 | Windows won't let you copy the file | Use the [console method](#use-the-python-console) below. It runs the file from Downloads. |
 | The log says **Waiting for a compatible controller** | Reconnect the device, release the cap and wait a few seconds. Try USB if available. Check [controller compatibility](#compatibility). |
@@ -56,13 +58,13 @@ To check the result, open **Window → Event Log**. Look for `3D Mouse on` with 
 | The viewport pauses during movement | Disconnect any automated tools inspecting Cascadeur's interface and try again. In a Cube scene test, ending an inspection session restored smooth redraws. |
 | The log says **Cannot start 3D Mouse** | Read the rest of the message. If you changed settings, try a fresh copy of the script. Include the error in your [device report](#report-a-device-issue). |
 
-If you use a custom `ScriptsDir`, install the file in its `python\commands` subfolder.
+If you use a custom `ScriptsDir`, install the file in its `python\scripts` subfolder.
 
 ## Use the Python Console
 
 Use this alternative to try the script without administrator access. It starts manually each session. Skip this section if you installed the menu command above.
 
-1. Put [mouse3d.py](commands/mouse3d.py) directly in your **Downloads** folder. If you downloaded the ZIP, copy the file out of the extracted `commands` folder first.
+1. Put [mouse3d.py](scripts/mouse3d.py) directly in your **Downloads** folder. If you downloaded the ZIP, copy the file out of the extracted `scripts` folder first.
 2. Connect your controller, open a scene and choose **Window → Python Console**.
 
    ![Window menu with Python Console highlighted](docs/images/python-console.png)
@@ -85,7 +87,16 @@ If your Downloads folder is in a different location, replace the `script =` line
 
 ## Update or uninstall
 
-For a menu installation, save your work and close Cascadeur. Replace `mouse3d.py` in the `commands` folder to update, or remove only that file to uninstall. Reopen Cascadeur. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
+**Moving from Commands to Scripts**
+
+1. Save your work and close Cascadeur.
+2. Move the old `python\commands\mouse3d.py` out of the Cascadeur installation. Keep it as a backup if needed.
+3. Install the [new mouse3d.py](scripts/mouse3d.py) in `python\scripts` using the [steps above](#quick-start). Moving the old version alone will not enable automatic startup in the new location.
+4. Reopen Cascadeur and open a scene. Navigation starts automatically. Check **Scripts → 3D Mouse → Toggle navigation** if you want to turn it off.
+
+**Future updates and removal**
+
+For a menu installation, save your work and close Cascadeur. Replace `mouse3d.py` in the `scripts` folder to update, or remove only that file to uninstall. Reopen Cascadeur. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
 
 For the console method, stop navigation and replace or remove the file in Downloads.
 
@@ -106,10 +117,10 @@ Cascadeur 2026.2.2 on Windows is the target. Its spherical viewport exposes posi
 <details>
 <summary>List device IDs, change sensitivity or reverse an axis</summary>
 
-To list device IDs, open **[PowerShell]** in the extracted folder that contains `commands`. This optional check uses desktop Python. If you downloaded only the script, open PowerShell in its folder and use `python -B .\mouse3d.py`.
+To list device IDs, open **[PowerShell]** in the extracted folder that contains `scripts`. This optional check uses desktop Python. If you downloaded only the script, open PowerShell in its folder and use `python -B .\mouse3d.py`.
 
 ```powershell
-python -B .\commands\mouse3d.py
+python -B .\scripts\mouse3d.py
 ```
 
 This lists eligible devices without starting navigation. A detected ID confirms enumeration. Access can still fail if another application holds the device exclusively. If necessary, try a wired connection or a standard multi-axis HID mode. The script scans every two seconds while idle and defers scans during movement. If you change controllers, release the cap for a moment.

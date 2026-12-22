@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from commands import mouse3d as m
+from scripts import mouse3d as m
 
 
 class InstalledCommand(unittest.TestCase):
@@ -24,7 +24,7 @@ class InstalledCommand(unittest.TestCase):
         self.enterContext(patch.object(sys, "platform", "win32"))
 
     def load_command(self):
-        spec = importlib.util.spec_from_file_location("commands.mouse3d", m.__file__)
+        spec = importlib.util.spec_from_file_location("scripts.mouse3d", m.__file__)
         command = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(command)
         command.windows = Mock(return_value=(None, None))
@@ -76,9 +76,14 @@ class InstalledCommand(unittest.TestCase):
         command.windows.assert_not_called()
         session.stop.assert_not_called()
 
+    def test_scripts_menu_entry(self):
+        self.assertEqual(m.__name__, "scripts.mouse3d")
+        self.assertEqual(m.name(), "3D Mouse.Toggle navigation")
+
     def test_console_and_misplaced_copy_do_not_autostart(self):
         runpy.run_path(m.__file__)
         runpy.run_path(m.__file__, run_name="mouse3d")
+        runpy.run_path(m.__file__, run_name="commands.mouse3d")
         self.queue.assert_not_called()
 
 

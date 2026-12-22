@@ -1,7 +1,7 @@
 """Navigate Cascadeur's viewport, or list HID controllers with desktop Python.
 
-Keep the module self-contained so it can be copied into Cascadeur's commands
-directory. Only the viewport and session code need Cascadeur or Qt.
+Keep the module self-contained so it can be copied into Cascadeur's
+python/scripts folder. Only the viewport and session code need Cascadeur or Qt.
 """
 
 # MIT License
@@ -857,11 +857,11 @@ def __reload_cleanup__():
         session.stop()
 
 
-# Only Cascadeur's command discovery should start navigation. Running this file
+# Only Cascadeur's Scripts menu discovery should start navigation. Running this file
 # from the console or as a desktop device check must have no startup side effects.
 if (
     AUTO_START
-    and __name__ == "commands.mouse3d"
+    and __name__ == "scripts.mouse3d"
     and sys.platform == "win32"
     and "csc" in sys.modules
 ):
