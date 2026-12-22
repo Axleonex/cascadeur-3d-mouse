@@ -79,9 +79,19 @@ python -B -m unittest discover -s tests -v
 
 For a hardware check, use a disposable scene. Try each motion separately, release the cap and check for drift. Toggle navigation off and confirm the controller no longer changes the view.
 
+## Contributing
+
+Device reports and pull requests are welcome. For a compatibility report, include your controller model, USB or wireless connection, the device ID from the detection command, and your Windows and Cascadeur versions. Describe which movements work and which axes are missing or reversed.
+
+For code changes, run the tests above and include a regression test when possible. Keep the command self-contained so users can install it by downloading a single file.
+
 ## References
 
 - [Cascadeur Python scripting](https://cascadeur.com/help/tools/animation_tools/python_scripting_in_cascadeur)
 - [Cascadeur camera API](https://cascadeur.com/python-api/csc.html)
 - [Microsoft HID value capabilities](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/value-capability-arrays)
 - [PySpaceMouse 2.0.0](https://pypi.org/project/pyspacemouse/2.0.0/) provided a reference for device mappings.
+
+## License
+
+Copyright © 2026 Axleonex. Released under the [MIT License](LICENSE). The standalone script includes the same license notice.
