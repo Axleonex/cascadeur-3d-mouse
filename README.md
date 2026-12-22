@@ -12,8 +12,6 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 ### Install once
 
-**Upgrading from the Commands menu?** [Follow the upgrade steps](#update-or-uninstall) to avoid duplicate entries.
-
 **Already have [mouse3d.py](scripts/mouse3d.py)?** Open its folder in File Explorer and start at step 3. To download just that file, follow the link and click **Download raw file**.
 
 1. Click **Download for Windows (ZIP)** above. In File Explorer, right-click the downloaded ZIP and choose **Extract All**.
@@ -32,7 +30,6 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur. Look under **Scripts** for the 3D mouse toggle.
 
-   ![Cascadeur's Commands menu with Reload scripts highlighted just above Reload event handles](docs/images/reload-scripts.png)
 
 ### Start and stop navigation
 
@@ -86,15 +83,6 @@ Use this alternative to try the script without administrator access. It starts m
 If your Downloads folder is in a different location, replace the `script =` line with the actual path, for example `script = Path(r"D:\Downloads\mouse3d.py")`.
 
 ## Update or uninstall
-
-**Moving from Commands to Scripts**
-
-1. Save your work and close Cascadeur.
-2. Move the old `python\commands\mouse3d.py` out of the Cascadeur installation. Keep it as a backup if needed.
-3. Install the [new mouse3d.py](scripts/mouse3d.py) in `python\scripts` using the [steps above](#quick-start). Moving the old version alone will not enable automatic startup in the new location.
-4. Reopen Cascadeur and open a scene. Navigation starts automatically. Check **Scripts → 3D Mouse → Toggle navigation** if you want to turn it off.
-
-**Future updates and removal**
 
 For a menu installation, save your work and close Cascadeur. Replace `mouse3d.py` in the `scripts` folder to update, or remove only that file to uninstall. Reopen Cascadeur. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
 
