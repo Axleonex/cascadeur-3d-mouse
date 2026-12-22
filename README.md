@@ -1,31 +1,90 @@
-﻿# Cascadeur 3D Mouse for Windows
+# Cascadeur 3D Mouse for Windows
 
-Pan, zoom and orbit the standard active viewport. The script reads a 3D controller through Windows HID and uses Cascadeur's own camera API. It leaves custom scene cameras, animation keys, the system pointer and device settings alone.
+Pan, zoom and orbit the active viewport with a 3D mouse. The menu installation uses **one file**. You don't need to write code, install Python or run a terminal.
+
+Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro**. [Check other controllers](#compatibility).
+
+[![Download for Windows (ZIP)](docs/images/download.svg)](https://github.com/Axleonex/cascadeur-3d-mouse/archive/refs/heads/main.zip)
+
+[No administrator access?](#use-the-python-console) · [Troubleshooting](#troubleshooting) · [Update or uninstall](#update-or-uninstall)
 
 ## Quick start
 
-Tested with **Cascadeur 2026.2.2 on Windows** and a 3Dconnexion SpaceMouse Pro. The command uses Cascadeur's bundled Python, NumPy and PySide6. You can try it without administrator access or additional packages.
+### Install once
 
-1. Open [mouse3d.py](commands/mouse3d.py) on GitHub and choose **Download raw file**. Save it as `mouse3d.py` in your Downloads folder.
-2. Connect your controller, open a scene in Cascadeur and choose **Window → Python Console**.
-3. Replace the upper editor's default text with the following code. If you saved the file elsewhere, change `script` to the full path to that file.
+**Already have [mouse3d.py](commands/mouse3d.py)?** Open its folder in File Explorer and start at step 3. To download just that file, follow the link and click **Download raw file**.
 
-```python
-import runpy
-from pathlib import Path
-import csc
+1. Click **Download for Windows (ZIP)** above. In File Explorer, right-click the downloaded ZIP and choose **Extract All**.
+2. Open the extracted folder. Inside **cascadeur-3d-mouse-main**, open **commands**. Leave the window showing **mouse3d.py** open.
+3. Copy the folder path below. Back in File Explorer, press **Ctrl+N** to open a second window. Press **Ctrl+L** to select the address bar, **Ctrl+V** to paste the path, then **Enter**.
 
-script = Path.home() / "Downloads" / "mouse3d.py"
-scene = csc.app.get_application().current_scene().domain_scene()
-runpy.run_path(str(script))["run"](scene)
-```
+   ```text
+   C:\Program Files\Cascadeur\resources\scripts\python\commands\
+   ```
 
-4. Click **Execute**. The Event log shows the device ID or a waiting message. Close the console and try a gentle push or twist. Keep Cascadeur in focus.
-5. Execute the same snippet again to switch navigation off. A new Cascadeur session starts with navigation off.
+   If you installed Cascadeur elsewhere, start in its installation folder and open `resources\scripts\python\commands`.
 
-### Optional menu installation
+4. In the first window, select **only** `mouse3d.py` and press **Ctrl+C**. Switch to the second window and press **Ctrl+V**. If Windows asks for administrator permission and you don't have it, [use the Python Console](#use-the-python-console) instead.
+5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur.
 
-For the default Windows installation, copy only [mouse3d.py](commands/mouse3d.py) into `C:\Program Files\Cascadeur\resources\scripts\python\commands\`. This directory may require administrator access. For a custom ScriptsDir use its `python\commands` directory. Select **Commands → Reload scripts** or restart Cascadeur. Use **Commands → 3D Mouse → Toggle navigation**. Switch it off before reloading scripts. To uninstall, stop navigation, remove only that copy and reload scripts. An application update may replace installed commands.
+   ![Cascadeur's Commands menu with Reload scripts highlighted just above Reload event handles](docs/images/reload-scripts.png)
+
+### Start and stop navigation
+
+1. Connect your controller and open a scene.
+2. Choose **Commands → 3D Mouse → Toggle navigation**.
+3. Click inside the viewport. Gently push or twist the controller. The view should move, then stop when you let go.
+
+**To switch it off**, select the same command again. The command stays installed. Turn navigation on each time you start Cascadeur.
+
+To check the result, open **Window → Event Log**. Look for `3D Mouse on` with your device ID, a waiting message or `3D Mouse off`.
+
+![Window menu with Event Log highlighted below Python Console](docs/images/event-log.png)
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| **3D Mouse** is missing from **Commands** | Check that `mouse3d.py` is directly inside Cascadeur's `commands` folder. If you copied an extra `commands` folder, move just the file up one level. Choose **Commands → Reload scripts**. |
+| The filename looks wrong or you see `FileNotFoundError` | In File Explorer, enable **File name extensions** under **View** (on Windows 11, **View → Show**). Check for `mouse3d.py`. Rename a duplicate such as `mouse3d (1).py` if needed. If it ends in `.txt` or `.html`, use **Download raw file** again. |
+| Windows won't let you copy the file | Use the [console method](#use-the-python-console) below. It runs the file from Downloads. |
+| The log says **Waiting for a compatible controller** | Reconnect the device, release the cap and wait a few seconds. Try USB if available. Check [controller compatibility](#compatibility). |
+| The log says **3D Mouse on**, but the view stays still | Close any dialogs, select a standard viewport instead of a custom scene camera and keep Cascadeur in focus. |
+| The viewport pauses during movement | Disconnect any automated tools inspecting Cascadeur's interface and try again. In a Cube scene test, ending an inspection session restored smooth redraws. |
+| The log says **Cannot start 3D Mouse** | Read the rest of the message. If you changed settings, try a fresh copy of the script. Include the error in your [device report](#report-a-device-issue). |
+
+If you use a custom `ScriptsDir`, install the file in its `python\commands` subfolder.
+
+## Use the Python Console
+
+Use this alternative to try the script without administrator access. Choose one method per session.
+
+1. Put [mouse3d.py](commands/mouse3d.py) directly in your **Downloads** folder. If you downloaded the ZIP, copy the file out of the extracted `commands` folder first.
+2. Connect your controller, open a scene and choose **Window → Python Console**.
+
+   ![Window menu with Python Console highlighted](docs/images/python-console.png)
+
+3. Save any code you want to keep from the upper editor. Replace the editor contents with this entire block.
+
+   ```python
+   import runpy
+   from pathlib import Path
+   import csc
+
+   script = Path.home() / "Downloads" / "mouse3d.py"
+   scene = csc.app.get_application().current_scene().domain_scene()
+   runpy.run_path(str(script))["run"](scene)
+   ```
+
+4. Click **Execute**, close the console and test the viewport. Run the same block again to stop navigation.
+
+If your Downloads folder is in a different location, replace the `script =` line with the actual path, for example `script = Path(r"D:\Downloads\mouse3d.py")`.
+
+## Update or uninstall
+
+Switch navigation off before replacing or removing the file. For a menu installation, replace `mouse3d.py` with the new copy to update, or remove only that file to uninstall. Choose **Commands → Reload scripts**. If a Cascadeur update removes the command, repeat the [installation](#quick-start).
+
+For the console method, stop navigation and replace or remove the file in Downloads.
 
 ## Compatibility
 
@@ -39,9 +98,12 @@ For the default Windows installation, copy only [mouse3d.py](commands/mouse3d.py
 
 Cascadeur 2026.2.2 on Windows is the target. Its spherical viewport exposes position, target and projection. Independent camera roll is unavailable through that structure. The script can read six axes and maps five to navigation. Device buttons are ignored. The default setup expects a spring-centered controller sending repeated motion reports. Stale values expire after 150 ms.
 
-## Check devices and tune movement
+## Advanced settings
 
-From the repository root in **[PowerShell]**, run the following with desktop Python. If you downloaded only the script, open PowerShell in its folder and use `python -B .\mouse3d.py`.
+<details>
+<summary>List device IDs, change sensitivity or reverse an axis</summary>
+
+To list device IDs, open **[PowerShell]** in the extracted folder that contains `commands`. This optional check uses desktop Python. If you downloaded only the script, open PowerShell in its folder and use `python -B .\mouse3d.py`.
 
 ```powershell
 python -B .\commands\mouse3d.py
@@ -58,39 +120,15 @@ Change the constants near the top of the script while navigation is off. Run the
 - `SMOOTH_SECONDS = 0.028` filters small changes in speed during a sustained push. Try `0.014` for a faster response or `0` for direct input. Centering or reversing an axis takes effect immediately.
 - `FRAME_WEIGHT = 0.18` smooths changes in frame duration during movement. Set it to `1` to use each measured duration directly. The camera step is limited to 32 ms. Controller expiry and focus checks always use real elapsed time.
 
-## Troubleshooting
+</details>
 
-If the viewport pauses every few frames, try the same movement after disconnecting automated tools that inspect Cascadeur’s interface. In a Cube scene test, an inspection session kept Cascadeur busy even after the Python Console closed. Ending the inspection session restored smooth redraws with the 3D mouse command still enabled.
+## Report a device issue
 
-If navigation fails to start, check Cascadeur’s **Event log**. Invalid axis mappings, dead zones and smoothing values are reported before the script opens a controller. If a device fails during navigation, the script releases its motion, reports the failing operation and retries detection while idle. Other working controllers remain available.
+[Open an issue](https://github.com/Axleonex/cascadeur-3d-mouse/issues/new) with your controller model, USB or wireless connection, Windows and Cascadeur versions, and any device ID or error shown in the Event Log. Describe which movements work and which axes are missing or reversed.
 
-## Code layout
+## Development
 
-The command stays in one file. `Reader` reads one HID controller. `ControllerInput` manages connections and passes the latest axis values to `Motion` for mapping and smoothing. `Session` polls for initial input every 16 ms. While moving, it queues a camera update from the main window's [Qt Quick frame signal](https://doc.qt.io/qt-6/qquickwindow.html#afterAnimating). The timer takes over if the signal is unavailable or frames stall for 45 ms. `apply_motion` checks the active viewport before calling `move_camera`.
-
-## Verification
-
-The [unit tests](tests/test_mouse3d.py) simulate controller reports and viewport access. They run without Cascadeur or a connected controller. The [Windows workflow](.github/workflows/tests.yml) tests Python 3.11 and 3.14. To run them locally, use a desktop Python environment in **[PowerShell]** from the repository root.
-
-```powershell
-python -m pip install --only-binary=:all: numpy
-python -B -m unittest discover -s tests -v
-```
-
-For a hardware check, use a disposable scene. Try each motion separately, release the cap and check for drift. Toggle navigation off and confirm the controller no longer changes the view.
-
-## Contributing
-
-Device reports and pull requests are welcome. For a compatibility report, include your controller model, USB or wireless connection, the device ID from the detection command, and your Windows and Cascadeur versions. Describe which movements work and which axes are missing or reversed.
-
-For code changes, run the tests above and include a regression test when possible. Keep the command self-contained so users can install it by downloading a single file.
-
-## References
-
-- [Cascadeur Python scripting](https://cascadeur.com/help/tools/animation_tools/python_scripting_in_cascadeur)
-- [Cascadeur camera API](https://cascadeur.com/python-api/csc.html)
-- [Microsoft HID value capabilities](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/value-capability-arrays)
-- [PySpaceMouse 2.0.0](https://pypi.org/project/pyspacemouse/2.0.0/) provided a reference for device mappings.
+See [Contributing](CONTRIBUTING.md) for the code layout, tests, pull requests and technical references.
 
 ## License
 
