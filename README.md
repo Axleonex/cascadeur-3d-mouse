@@ -37,7 +37,11 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 Click inside the viewport and gently push or twist the controller. The view should move, then stop when you let go.
 
-**Scripts → 3D Mouse → Toggle navigation** switches navigation off or back on. Turning it off lasts across scene changes until you turn it on, reload scripts or restart Cascadeur. To start in manual mode every time, set `AUTO_START = False` near the top of the installed file and restart Cascadeur.
+To turn navigation off or back on, open **Scripts**, hover over **3D Mouse** (outlined in red below), then click **Toggle navigation** in the submenu.
+
+![Cascadeur's Scripts menu with 3D Mouse highlighted at the top and an arrow pointing to its submenu](docs/images/3d-mouse-menu.png)
+
+Navigation stays off across scene changes until you turn it on, reload scripts or restart Cascadeur. To start in manual mode every time, set `AUTO_START = False` near the top of the installed file and restart Cascadeur.
 
 To check the result, open **Window → Event Log**. Look for `3D Mouse on` with your device ID, a waiting message or `3D Mouse off`.
 
