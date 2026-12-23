@@ -1,20 +1,22 @@
-# Cascadeur 3D Mouse for Windows
+# Cascadeur 3D Mouse
 
-Pan, zoom and orbit the active viewport with a 3D mouse. The menu installation uses **one file**. You don't need to write code, install Python or run a terminal.
+Pan, zoom and orbit the active viewport with a 3D mouse. Install one script on Windows, Linux or macOS. Linux and macOS also require the HIDAPI system library.
 
 Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro**. [Check other controllers](#compatibility).
 
-[![Download for Windows (ZIP)](docs/images/download.svg)](https://github.com/Axleonex/cascadeur-3d-mouse/archive/refs/heads/main.zip)
+[![Download Cascadeur 3D Mouse (ZIP)](docs/images/download.svg)](https://github.com/Axleonex/cascadeur-3d-mouse/archive/refs/heads/main.zip)
+
+[Linux setup](#linux) · [macOS setup](#macos)
 
 [No administrator access?](#use-the-python-console) · [Troubleshooting](#troubleshooting) · [Update or uninstall](#update-or-uninstall)
 
 ## Quick start
 
-### Install once
+### Windows
 
 **Already have [mouse3d.py](scripts/mouse3d.py)?** Open its folder in File Explorer and start at step 3. To download just that file, follow the link and click **Download raw file**.
 
-1. Click **Download for Windows (ZIP)** above. In File Explorer, right-click the downloaded ZIP and choose **Extract All**.
+1. Click **Download ZIP** above. In File Explorer, right-click the downloaded ZIP and choose **Extract All**.
 2. Open the extracted folder. Inside **cascadeur-3d-mouse-main**, open **scripts**. Leave the window showing **mouse3d.py** open.
 3. Copy the folder path below. Back in File Explorer, press **Ctrl+N** to open a second window. Press **Ctrl+L** to select the address bar, **Ctrl+V** to paste the path, then **Enter**.
 
@@ -30,6 +32,36 @@ Tested with **Cascadeur 2026.2.2 on Windows** and a **3Dconnexion SpaceMouse Pro
 
 5. Open Cascadeur. If it's already open, choose **Commands → Reload scripts** or save your work and restart Cascadeur. Look under **Scripts** for the 3D mouse toggle.
 
+
+### Linux
+
+Linux support is experimental and uses known 3Dconnexion SpaceMouse report layouts. Start with a USB connection.
+
+1. Install the HIDAPI hidraw library. On Ubuntu or Debian, run the following in a terminal. On other distributions, install the package that provides `libhidapi-hidraw.so.0`.
+
+   ```bash
+   sudo apt install libhidapi-hidraw0
+   ```
+
+2. Download and extract the ZIP. Copy `scripts/mouse3d.py` into Cascadeur's `resources/scripts/python/scripts/` folder inside the extracted Cascadeur installation.
+3. Restart Cascadeur, connect the controller and open a scene. If Cascadeur cannot see or open the controller, follow [Linux device permissions](#linux-device-permissions).
+
+### macOS
+
+macOS support is experimental and targets Cascadeur on Apple silicon with a known 3Dconnexion SpaceMouse.
+
+1. Run `brew install hidapi` in Terminal using the Apple silicon Homebrew installation under `/opt/homebrew`. See the [Homebrew HIDAPI package](https://formulae.brew.sh/formula/hidapi).
+2. Download and extract the ZIP. In Finder, right-click **Cascadeur.app**, choose **Show Package Contents**, and look for `Contents/Resources/scripts/python/scripts/`. Copy `mouse3d.py` from the downloaded ZIP's `scripts` folder into that existing folder. If your installation uses a different location, see [Find the active scripts folder](#find-the-active-scripts-folder).
+3. Restart Cascadeur and open a scene. Try a wired connection first. If another app or the vendor driver holds exclusive access, quit it temporarily and retry.
+
+### Find the active scripts folder
+
+If Cascadeur uses a custom `ScriptsDir`, its menu scripts go in the `python/scripts` subfolder. To find the active path, open **Window → Python Console**, paste these lines into the editor and click **Execute**. Look in **Window → Event Log** for the folder.
+
+```python
+import scripts
+print(*scripts.__path__, sep="\n")
+```
 
 ### Start and stop navigation
 
@@ -59,7 +91,15 @@ To check the result, open **Window → Event Log**. Look for `3D Mouse on` with 
 | The viewport pauses during movement | Disconnect any automated tools inspecting Cascadeur's interface and try again. In a Cube scene test, ending an inspection session restored smooth redraws. |
 | The log says **Cannot start 3D Mouse** | Read the rest of the message. If you changed settings, try a fresh copy of the script. Include the error in your [device report](#report-a-device-issue). |
 
-If you use a custom `ScriptsDir`, install the file in its `python\scripts` subfolder.
+### Linux device permissions
+
+If your desktop does not grant access to the wired controller, add a device-specific udev rule with your controller's USB vendor and product IDs. For example, the wired SpaceMouse Pro seen on Windows used `046d:c62b`. Put the following line in `/etc/udev/rules.d/70-cascadeur-spacemouse.rules` and substitute the lowercase IDs for your own device. Keep the rule scoped to the controller. [HIDAPI udev examples](https://github.com/libusb/hidapi/blob/master/udev/69-hid.rules)
+
+```text
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c62b", TAG+="uaccess"
+```
+
+Run `sudo udevadm control --reload-rules`, unplug and reconnect the controller, then run Cascadeur as your normal desktop user.
 
 ## Use the Python Console
 
@@ -96,13 +136,13 @@ For the console method, stop navigation and replace or remove the file in Downlo
 
 | Input | Coverage |
 | --- | --- |
-| 3Dconnexion SpaceMouse Pro, USB 046D:C62B | Tested with physical hardware. Windows reports XYZ and rotation separately. |
+| 3Dconnexion SpaceMouse Pro, USB 046D:C62B | Tested with physical hardware on Windows. Linux and macOS support the same report profile and still need hardware testing. |
 | SpaceNavigator, SpaceExplorer, SpacePilot, SpaceMouse Compact, Wireless, Pro Wireless and Enterprise families | Includes profiles for common split and combined HID reports. Individual models and receiver revisions still need physical testing. |
-| Other brands and DIY controllers | Automatically reads Generic Desktop multi-axis controllers with at least three standard HID axes. A vendor-specific layout may need an adapter. |
-| Controllers exposed as a joystick or gamepad | Opt in to one vendor/product ID with `DEVICE`. Only standard centered axes are supported. |
+| Other brands and DIY controllers | On Windows, reads Generic Desktop multi-axis controllers with at least three standard HID axes. Linux and macOS currently need a known SpaceMouse report profile. |
+| Controllers exposed as a joystick or gamepad | On Windows, opt in to one vendor/product ID with `DEVICE`. Only standard centered axes are supported. |
 | Keyboard or 2D mouse emulation, proprietary SDK-only devices and serial controllers | Additional input adapters are required. |
 
-Cascadeur 2026.2.2 on Windows is the target. Its spherical viewport exposes position, target and projection. Independent camera roll is unavailable through that structure. The script can read six axes and maps five to navigation. Device buttons are ignored. The default setup expects a spring-centered controller sending repeated motion reports. Stale values expire after 150 ms.
+The viewport integration was tested in Cascadeur 2026.2.2 on Windows. Its spherical viewport exposes position, target and projection. Independent camera roll is unavailable through that structure. The script can read six axes and maps five to navigation. Device buttons are ignored. The default setup expects a spring-centered controller sending repeated motion reports. Stale values expire after 150 ms.
 
 ## Advanced settings
 
@@ -114,6 +154,8 @@ To list device IDs, open **[PowerShell]** in the extracted folder that contains 
 ```powershell
 python -B .\scripts\mouse3d.py
 ```
+
+On Linux and macOS, use `python3 -B scripts/mouse3d.py` from the extracted folder. This check uses HIDAPI.
 
 This lists eligible devices without starting navigation. A detected ID confirms enumeration. Access can still fail if another application holds the device exclusively. If necessary, try a wired connection or a standard multi-axis HID mode. The script scans every two seconds while idle and defers scans during movement. If you change controllers, release the cap for a moment.
 
@@ -130,7 +172,7 @@ Change the constants near the top of the script while navigation is off. Run the
 
 ## Report a device issue
 
-[Open an issue](https://github.com/Axleonex/cascadeur-3d-mouse/issues/new) with your controller model, USB or wireless connection, Windows and Cascadeur versions, and any device ID or error shown in the Event Log. Describe which movements work and which axes are missing or reversed.
+[Open an issue](https://github.com/Axleonex/cascadeur-3d-mouse/issues/new) with your controller model, USB or wireless connection, operating system and Cascadeur versions, and any device ID or error shown in the Event Log. Describe which movements work and which axes are missing or reversed.
 
 ## Development
 

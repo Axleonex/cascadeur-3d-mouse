@@ -50,6 +50,7 @@ STALE_SECONDS = 0.15
 SMOOTH_SECONDS = 0.028
 MAX_STEP = 0.032
 DEBUG = False
+SUPPORTED_PLATFORMS = ("win32", "linux", "darwin")
 
 # Timing and camera limits. All durations except the Qt interval are in seconds.
 TIMER_MS = 16
@@ -518,11 +519,162 @@ class Reader:
             win.CloseHandle(handle)
 
 
+class HidDeviceInfo(ct.Structure):
+    """Stable prefix of HIDAPI's hid_device_info, through the next pointer."""
+
+
+HidDeviceInfo._fields_ = [
+    ("path", ct.c_char_p),
+    ("vendor_id", U16),
+    ("product_id", U16),
+    ("serial_number", PTR),
+    ("release_number", U16),
+    ("manufacturer_string", PTR),
+    ("product_string", PTR),
+    ("usage_page", U16),
+    ("usage", U16),
+    ("interface_number", ct.c_int),
+    ("next", ct.POINTER(HidDeviceInfo)),
+]
+
+
+def load_hidapi():
+    """Use the OS library so Cascadeur's bundled Python needs no wheel."""
+    if sys.platform == "darwin":
+        candidates = (
+            "/opt/homebrew/opt/hidapi/lib/libhidapi.dylib",
+            "/usr/local/opt/hidapi/lib/libhidapi.dylib",
+            "libhidapi.dylib",
+        )
+        hint = "Install or update HIDAPI with Homebrew (brew install hidapi)."
+    else:
+        candidates = ("libhidapi-hidraw.so.0", "libhidapi-hidraw.so")
+        hint = "Install the HIDAPI hidraw library (libhidapi-hidraw0 on Ubuntu)."
+    last_error = None
+    for library in candidates:
+        try:
+            return ct.CDLL(library)
+        except OSError as error:
+            last_error = error
+    raise OSError(f"HIDAPI library unavailable. {hint}") from last_error
+
+
+class HidApi:
+    """Discover known SpaceMouse interfaces and open them for input only."""
+
+    def __init__(self):
+        self.lib = load_hidapi()
+        self.shared_open = sys.platform == "darwin"
+        signatures = {
+            "hid_init": ([], ct.c_int),
+            "hid_enumerate": ([U16, U16], ct.POINTER(HidDeviceInfo)),
+            "hid_free_enumeration": ([ct.POINTER(HidDeviceInfo)], None),
+            "hid_open_path": ([ct.c_char_p], PTR),
+            "hid_read_timeout": ([PTR, PTR, ct.c_size_t, ct.c_int], ct.c_int),
+            "hid_close": ([PTR], None),
+            "hid_error": ([PTR], ct.c_wchar_p),
+        }
+        if self.shared_open:
+            signatures.update(
+                hid_darwin_get_open_exclusive=([], ct.c_int),
+                hid_darwin_set_open_exclusive=([ct.c_int], None),
+            )
+        for name, (args, result) in signatures.items():
+            function = getattr(self.lib, name, None)
+            if function is None:
+                raise OSError(f"HIDAPI lacks {name}. Update the installed HIDAPI library.")
+            function.argtypes, function.restype = args, result
+        if self.lib.hid_init() != 0:
+            raise OSError(self.lib.hid_error(None) or "Cannot initialize HIDAPI")
+
+    def scan(self, _warn=logger.warning):
+        # HIDAPI owns the linked list. Copy paths before freeing it, and
+        # deduplicate devices that advertise several application usages.
+        entries = self.lib.hid_enumerate(0, 0)
+        if not entries:
+            detail = self.lib.hid_error(None)
+            # Older HIDAPI versions return "Success" when no devices exist.
+            if detail and detail != "Success" and not detail.startswith("No HID devices"):
+                raise OSError(detail)
+            return
+        devices = {}
+        try:
+            current = entries
+            while current:
+                info = current.contents
+                current = info.next
+                device = info.vendor_id, info.product_id
+                if (
+                    not info.path
+                    or (info.usage_page, info.usage) != (GENERIC_DESKTOP, MULTI_AXIS)
+                    or (DEVICE is not None and device != DEVICE)
+                ):
+                    continue
+                label = f"{device[0]:04X}:{device[1]:04X}"
+                if device in SPLIT or device in COMBINED:
+                    split = device in SPLIT
+                    layout = "split" if split else "combined"
+                    devices[info.path] = (
+                        f"{label} {layout}", partial(space_report, split=split), 64
+                    )
+                else:
+                    devices[info.path] = (f"{label} (unknown report layout)", None, 0)
+        finally:
+            self.lib.hid_free_enumeration(entries)
+        for path, (label, decode, size) in devices.items():
+            yield path, label, decode, size
+
+    def open_reader(self, path, label, decode, size):
+        if self.shared_open:
+            previous = self.lib.hid_darwin_get_open_exclusive()
+            self.lib.hid_darwin_set_open_exclusive(0)
+            try:
+                handle = self.lib.hid_open_path(path)
+            finally:
+                self.lib.hid_darwin_set_open_exclusive(previous)
+        else:
+            handle = self.lib.hid_open_path(path)
+        if not handle:
+            raise OSError(self.lib.hid_error(None) or "HIDAPI could not open the device")
+        return HidApiReader(self.lib, handle, label, decode, size)
+
+
+class HidApiReader:
+    def __init__(self, lib, handle, label, decode, size):
+        self.lib, self.handle = lib, handle
+        self.label, self.decode = label, decode
+        self.buffer = ct.create_string_buffer(size)
+
+    def poll(self):
+        for _ in range(MAX_REPORTS_PER_TICK):
+            count = self.lib.hid_read_timeout(self.handle, self.buffer, len(self.buffer), 0)
+            if count == 0:
+                return
+            if count < 0:
+                raise OSError(self.lib.hid_error(self.handle) or "HIDAPI read failed")
+            yield self.decode(self.buffer.raw[:count])
+
+    def close(self):
+        if self.handle:
+            self.lib.hid_close(self.handle)
+            self.handle = None
+
+
+def input_backend():
+    if sys.platform == "win32":
+        user, hid = windows()
+        return partial(scan, user, hid), partial(Reader, user)
+    if sys.platform in ("linux", "darwin"):
+        backend = HidApi()
+        return backend.scan, backend.open_reader
+    raise OSError("3D Mouse supports Windows, Linux, and macOS.")
+
+
 class ControllerInput:
     """Manage HID devices and produce velocities without calling Cascadeur or Qt."""
 
     def __init__(self, warn=logger.warning):
-        self.user, self.hid = windows()
+        self.scan, self.open_reader = input_backend()
         self.motion = Motion()
         self.readers = {}
         self.warn = warn
@@ -534,7 +686,7 @@ class ControllerInput:
         self.next_scan = now + SCAN_INTERVAL
         problems = []
         try:
-            devices = list(scan(self.user, self.hid, problems.append))
+            devices = list(self.scan(problems.append))
         except OSError as error:
             # A transient enumeration failure does not invalidate open handles.
             self.report(f"Cannot scan controllers: {error}")
@@ -547,7 +699,7 @@ class ControllerInput:
             if source in self.readers:
                 continue
             try:
-                self.readers[source] = Reader(self.user, source, label, decoder, size)
+                self.readers[source] = self.open_reader(source, label, decoder, size)
             except OSError as error:
                 problems.append(f"Cannot open {label}: {error}")
         for source in self.readers.keys() - found:
@@ -790,9 +942,6 @@ def start_navigation(scene):
     old = getattr(csc, _KEY, None)
     if old is not None and old.timer is not None:
         return
-    if sys.platform != "win32":
-        scene.error("3D Mouse requires Windows.")
-        return
     session = None
     try:
         validate_settings()
@@ -862,7 +1011,7 @@ def __reload_cleanup__():
 if (
     AUTO_START
     and __name__ == "scripts.mouse3d"
-    and sys.platform == "win32"
+    and sys.platform in SUPPORTED_PLATFORMS
     and "csc" in sys.modules
 ):
     import csc
@@ -878,9 +1027,11 @@ if (
 
 
 if __name__ == "__main__" and "csc" not in sys.modules:
-    if sys.platform != "win32":
-        raise SystemExit("Device detection requires Windows.")
-    devices = list(scan(*windows()))
+    try:
+        scan_devices, _ = input_backend()
+        devices = list(scan_devices())
+    except OSError as error:
+        raise SystemExit(str(error)) from error
     for _, label, decoder, size in devices:
         print("Ready:" if decoder else "Skipped:", label)
     if not devices:

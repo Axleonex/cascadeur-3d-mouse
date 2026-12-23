@@ -80,6 +80,14 @@ class InstalledCommand(unittest.TestCase):
         self.assertEqual(m.__name__, "scripts.mouse3d")
         self.assertEqual(m.name(), "3D Mouse.Toggle navigation")
 
+    def test_scripts_autostart_on_linux_and_macos(self):
+        for platform in ("linux", "darwin"):
+            with self.subTest(platform=platform), patch.object(sys, "platform", platform):
+                self.queue.reset_mock()
+                command = self.load_command()
+                self.queue.assert_called_once_with(0, command._start_when_ready)
+                command.__reload_cleanup__()
+
     def test_console_and_misplaced_copy_do_not_autostart(self):
         runpy.run_path(m.__file__)
         runpy.run_path(m.__file__, run_name="mouse3d")
@@ -88,6 +96,9 @@ class InstalledCommand(unittest.TestCase):
 
 
 class Inputs(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(sys, "platform", "win32"))
+
     def test_fine_clock_and_deferred_scan(self):
         pyside, csc = Mock(), Mock()
         gui = pyside.QtGui.QGuiApplication
@@ -328,7 +339,7 @@ class Inputs(unittest.TestCase):
 class ControllerErrors(unittest.TestCase):
     def setUp(self):
         self.warn = Mock()
-        with patch.object(m, "windows", return_value=(None, None)):
+        with patch.object(m, "input_backend", return_value=(Mock(), Mock())):
             self.devices = m.ControllerInput(self.warn)
 
     def test_bad_settings_fail_before_opening_handles(self):
@@ -347,7 +358,7 @@ class ControllerErrors(unittest.TestCase):
     def test_scan_failure_preserves_open_device_and_warns_once(self):
         reader = Mock()
         self.devices.readers[1] = reader
-        with patch.object(m, "scan", side_effect=OSError("device list changed")):
+        with patch.object(self.devices, "scan", side_effect=OSError("device list changed")):
             self.devices.refresh(0)
             self.devices.refresh(2)
         self.warn.assert_called_once()
@@ -359,9 +370,9 @@ class ControllerErrors(unittest.TestCase):
         reader = Mock()
         reader.poll.return_value = [{0: 1}]
         with (
-            patch.object(m, "scan", return_value=[(1, "Pro", Mock(), 7)]),
+            patch.object(self.devices, "scan", return_value=[(1, "Pro", Mock(), 7)]),
             patch.object(
-                m, "Reader", side_effect=[OSError("busy"), OSError("busy"), reader]
+                self.devices, "open_reader", side_effect=[OSError("busy"), OSError("busy"), reader]
             ),
         ):
             self.devices.refresh(0)
@@ -416,6 +427,69 @@ class ControllerErrors(unittest.TestCase):
         self.assertIsNone(m.space_layout((0, 0), combined, 13))
 
 
+class PortableHid(unittest.TestCase):
+    def setUp(self):
+        self.lib = Mock()
+        self.lib.hid_init.return_value = 0
+        self.enterContext(patch.object(m, "load_hidapi", return_value=self.lib))
+
+    def test_empty_enumeration_and_real_scan_failure(self):
+        self.lib.hid_enumerate.return_value = None
+        self.lib.hid_error.side_effect = [
+            "Success", "No HID devices found in the system.", "udev unavailable"
+        ]
+        with patch.object(sys, "platform", "linux"):
+            scan, _ = m.input_backend()
+        self.assertEqual(list(scan()), [])
+        self.assertEqual(list(scan()), [])
+        with self.assertRaisesRegex(OSError, "udev unavailable"):
+            list(scan())
+
+    def test_linux_discovers_only_eligible_interfaces(self):
+        split = m.HidDeviceInfo(b"mouse", 0x046D, 0xC62B, usage_page=1, usage=8)
+        combined = m.HidDeviceInfo(b"compact", 0x256F, 0xC633, usage_page=1, usage=8)
+        keyboard = m.HidDeviceInfo(b"keys", 0x046D, 0xC62B, usage_page=1, usage=6)
+        unknown = m.HidDeviceInfo(b"other", 0x1234, 1, usage_page=1, usage=8)
+        split.next = ct.pointer(combined)
+        combined.next = ct.pointer(keyboard)
+        keyboard.next = ct.pointer(unknown)
+        entries = ct.pointer(split)
+        self.lib.hid_enumerate.return_value = entries
+        with patch.object(sys, "platform", "linux"):
+            scan, _ = m.input_backend()
+            devices = {path: (label, decode) for path, label, decode, _ in scan()}
+            self.assertEqual(set(devices), {b"mouse", b"compact", b"other"})
+            self.lib.hid_free_enumeration.assert_called_once_with(entries)
+            self.assertIsNone(devices[b"other"][1])
+            self.assertEqual(devices[b"mouse"][1](struct.pack("<B3h", 2, 350, 0, 0))[3], 1)
+            self.assertEqual(devices[b"compact"][1](struct.pack("<B6h", 1, 0, 0, 0, 350, 0, 0))[3], 1)
+            with patch.object(m, "DEVICE", (0x046D, 0xC62B)):
+                self.assertEqual([row[0] for row in scan()], [b"mouse"])
+
+    def test_macos_open_restores_shared_setting_and_reads_without_waiting(self):
+        self.lib.hid_darwin_get_open_exclusive.return_value = 1
+        self.lib.hid_open_path.return_value = 7
+        with patch.object(sys, "platform", "darwin"):
+            _, open_reader = m.input_backend()
+        reader = open_reader(b"mouse", "Pro", lambda data: m.space_report(data, True), 64)
+        self.assertEqual(
+            [call.args for call in self.lib.hid_darwin_set_open_exclusive.call_args_list],
+            [(0,), (1,)],
+        )
+        packet = struct.pack("<B3h", 1, 175, -350, 0)
+
+        self.lib.hid_read_timeout.side_effect = [len(packet), 0, -1]
+        ct.memmove(reader.buffer, packet, len(packet))
+        self.assertEqual(list(reader.poll()), [{0: 0.5, 1: -1, 2: 0}])
+        self.lib.hid_read_timeout.assert_called_with(7, reader.buffer, 64, 0)
+        self.lib.hid_error.return_value = "unplugged"
+        with self.assertRaisesRegex(OSError, "unplugged"):
+            list(reader.poll())
+        reader.close()
+        reader.close()
+        self.lib.hid_close.assert_called_once_with(7)
+
+
 class FrameTiming(unittest.TestCase):
     def setUp(self):
         self.qt = Mock()
@@ -423,7 +497,7 @@ class FrameTiming(unittest.TestCase):
         self.gui.applicationState.return_value = self.qt.QtCore.Qt.ApplicationActive
         self.gui.modalWindow.return_value = None
         self.enterContext(patch.dict(sys.modules, csc=Mock(), PySide6=self.qt))
-        self.enterContext(patch.object(m, "windows", return_value=(None, None)))
+        self.enterContext(patch.object(m, "input_backend", return_value=(Mock(), Mock())))
         self.apply = self.enterContext(patch.object(m, "apply_motion"))
         self.session = m.Session()
         self.session.frame_connection = Mock()

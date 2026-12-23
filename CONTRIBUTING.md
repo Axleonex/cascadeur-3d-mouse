@@ -1,14 +1,14 @@
 # Contributing to Cascadeur 3D Mouse
 
-For installation, see the [Windows quick start](README.md#quick-start). The tools below are for development only.
+For installation, see the [quick start](README.md#quick-start). The tools below are for development only.
 
 ## Code layout
 
-The command stays in one file. `Reader` reads one HID controller. `ControllerInput` manages connections and passes the latest axis values to `Motion` for mapping and smoothing. `Session` polls for initial input every 16 ms. While moving, it queues a camera update from the main window's [Qt Quick frame signal](https://doc.qt.io/qt-6/qquickwindow.html#afterAnimating). The timer takes over if the signal is unavailable or frames stall for 45 ms. `apply_motion` checks the active viewport before calling `move_camera`.
+The script stays in one file. Windows uses Raw Input and HID. Linux and macOS use the [HIDAPI library](https://libusb.info/hidapi/group__API.html). `ControllerInput` manages connections and passes the latest axis values to `Motion` for mapping and smoothing. `Session` polls for initial input every 16 ms. While moving, it queues a camera update from the main window's [Qt Quick frame signal](https://doc.qt.io/qt-6/qquickwindow.html#afterAnimating). The timer takes over if the signal is unavailable or frames stall for 45 ms. `apply_motion` checks the active viewport before calling `move_camera`.
 
 ## Verification
 
-The [unit tests](tests/test_mouse3d.py) simulate controller reports and viewport access. They run without Cascadeur or a connected controller. The [Windows workflow](.github/workflows/tests.yml) tests Python 3.11 and 3.14. To run them locally, use a desktop Python environment in **[PowerShell]** from the repository root.
+The [unit tests](tests/test_mouse3d.py) simulate controller reports and viewport access. They run without Cascadeur or a connected controller. The [workflow](.github/workflows/tests.yml) tests Python 3.11 and 3.14 on Windows, Linux and macOS. It also checks that the native HIDAPI library loads on Linux and macOS. To run the unit tests locally, use a desktop Python environment from the repository root. In the commands below, replace `python` with `python3` if needed.
 
 ```powershell
 python -m pip install --only-binary=:all: numpy

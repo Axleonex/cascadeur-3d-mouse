@@ -1,4 +1,4 @@
-name: Windows tests
+name: Cross-platform tests
 
 on: [push, pull_request]
 
@@ -7,10 +7,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
         python-version: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,3 +24,12 @@ jobs:
         run: "python -m pip install --only-binary=:all: numpy"
       - name: Run unit tests
         run: python -B -m unittest discover -s tests -v
+      - name: Install hidraw HIDAPI
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libhidapi-hidraw0
+      - name: Install macOS HIDAPI
+        if: runner.os == 'macOS'
+        run: brew install hidapi
+      - name: Check native HIDAPI discovery
+        if: runner.os != 'Windows'
+        run: python -B scripts/mouse3d.py
